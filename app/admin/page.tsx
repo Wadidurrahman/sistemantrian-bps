@@ -47,6 +47,45 @@ export default function AdminDashboard() {
     }
   }, []);
 
+  // --- SUNTIKAN WIDGET SYNCBOARD ANTREAN (KODE BARU) ---
+  useEffect(() => {
+    const scriptId = 'sb-widget-script';
+    
+    if (isLoggedIn) {
+      if (!document.getElementById(scriptId)) {
+        const script = document.createElement('script');
+        script.id = scriptId;
+        script.src = 'https://syncboard-topaz.vercel.app/widget.js';
+        script.setAttribute('data-system-id', 'a7eba848-0529-4bc2-8bf1-9112df1c13e5'); 
+        script.async = true;
+        document.body.appendChild(script);
+      }
+    } else {
+      const scriptEl = document.getElementById(scriptId);
+      if (scriptEl) document.body.removeChild(scriptEl);
+      
+      const modal = document.getElementById('sb-modal');
+      const toggle = document.getElementById('sb-toggle');
+      const tooltip = document.getElementById('sb-tooltip');
+      if (modal) modal.parentElement?.remove();
+      if (toggle) toggle.remove();
+      if (tooltip) tooltip.remove();
+    }
+
+    return () => {
+      const scriptEl = document.getElementById(scriptId);
+      if (scriptEl) document.body.removeChild(scriptEl);
+      
+      const modal = document.getElementById('sb-modal');
+      const toggle = document.getElementById('sb-toggle');
+      const tooltip = document.getElementById('sb-tooltip');
+      if (modal) modal.parentElement?.remove();
+      if (toggle) toggle.remove();
+      if (tooltip) tooltip.remove();
+    };
+  }, [isLoggedIn]);
+  // --- AKHIR SUNTIKAN ---
+
   const fetchBackupStatus = async () => {
     const { data: settings } = await supabase.from('app_settings').select('last_backup_timestamp').eq('id', 1).single();
     if (settings?.last_backup_timestamp) {
