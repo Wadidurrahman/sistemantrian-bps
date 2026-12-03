@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/utils/supabase';
-import { Maximize, Minimize, Users, Clock, CheckCircle } from 'lucide-react';
+import { Maximize, Minimize } from 'lucide-react';
 
 export default function DisplayTV() {
   const [queues, setQueues] = useState<any[]>([]);
@@ -13,6 +13,7 @@ export default function DisplayTV() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
   const [runningText, setRunningText] = useState('Selamat Datang di Pelayanan Statistik Terpadu (PST) Badan Pusat Statistik Kota Probolinggo.');
+  const videoRefs = useRef<{ [key: string]: HTMLVideoElement | null }>({});
 
   const normalize = (value: unknown) =>
     String(value ?? '').trim().toLowerCase();
@@ -116,7 +117,7 @@ export default function DisplayTV() {
         }
       )
       .subscribe();
-      
+
     const channelSettings = supabase
       .channel('tv-settings')
       .on(
@@ -175,11 +176,23 @@ export default function DisplayTV() {
   }, []);
 
   useEffect(() => {
-    if (mediaList.length <= 1) return;
+    if (mediaList.length === 0) return;
 
     const currentMedia = mediaList[currentMediaIndex];
 
-    if (currentMedia?.media_type === 'video') return;
+    if (currentMedia?.media_type === 'video') {
+      const videoEl = videoRefs.current[currentMedia.id];
+      if (videoEl) {
+        videoEl.currentTime = 0;
+        videoEl.muted = true;
+        videoEl.play().catch((err) => {
+          console.error('VIDEO PLAY ERROR:', err);
+        });
+      }
+      return;
+    }
+
+    if (mediaList.length <= 1) return;
 
     const slideTimer = setInterval(() => {
       setCurrentMediaIndex(
@@ -191,7 +204,7 @@ export default function DisplayTV() {
   }, [currentMediaIndex, mediaList]);
 
   const handleVideoEnded = () => {
-    if (mediaList.length === 0) return;
+    if (mediaList.length <= 1) return;
 
     setCurrentMediaIndex(
       (prev) => (prev + 1) % mediaList.length
@@ -228,8 +241,6 @@ export default function DisplayTV() {
         new Date(b.created_at).getTime()
     );
 
-  const totalAntrean = queues.length;
-  const antreanSelesai = queues.filter((q) => normalize(q.status) === 'selesai').length;
   const sedangMenunggu = daftarMenunggu.length;
 
   return (
@@ -348,6 +359,7 @@ export default function DisplayTV() {
               </div>
             )}
           </div>
+
           <div className="flex-[1.5] min-h-0 flex flex-col bg-[#00a65a] p-3 lg:p-4 shadow-inner shrink-0">
             <div className="flex justify-between items-center mb-2 shrink-0">
               <h3 className="text-[clamp(10px,1.1vw,14px)] font-black text-white tracking-widest uppercase">
@@ -436,13 +448,18 @@ export default function DisplayTV() {
                 >
                   {media.media_type === 'video' ? (
                     <video
+                      ref={(el) => {
+                        videoRefs.current[media.id] = el;
+                      }}
                       src={media.url}
                       className="w-full h-full object-fill"
                       autoPlay={index === currentMediaIndex}
                       muted
                       playsInline
-                      loop
+                      preload="auto"
+                      loop={mediaList.length === 1}
                       onEnded={handleVideoEnded}
+                      onError={(e) => console.error('VIDEO LOAD ERROR:', media.url, e)}
                     />
                   ) : (
                     <img
