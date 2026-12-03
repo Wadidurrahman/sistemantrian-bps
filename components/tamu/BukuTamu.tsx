@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { supabase } from '@/utils/supabase';
-import { User, Building2, MapPin, FileText, Phone, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { User, Building2, MapPin, FileText, Phone, Mail, ArrowLeft, CheckCircle2 } from 'lucide-react';
+
+const MAKE_WEBHOOK_URL = 'https://hook.eu1.make.com/g83r5o3yn5pkc4uxfzvrgvqltzy223e2';
 
 export default function BukuTamu({ onBack }: { onBack: () => void }) {
   const [formData, setFormData] = useState({
@@ -10,10 +12,19 @@ export default function BukuTamu({ onBack }: { onBack: () => void }) {
     instansi: '',
     tujuan: '',
     keperluan: '',
-    kontak: ''
+    kontak: '',
+    gmail: ''
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  const getFormattedTanggal = () => {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const yyyy = now.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +44,22 @@ export default function BukuTamu({ onBack }: { onBack: () => void }) {
         ]);
 
       if (error) throw error;
+
+      const params = new URLSearchParams({
+        tanggal: getFormattedTanggal(),
+        nama: formData.nama,
+        asal_instansi: formData.instansi,
+        gmail: formData.gmail.trim() || '-',
+        wa: formData.kontak,
+        tujuan: `${formData.tujuan} - ${formData.keperluan}`
+      });
+
+      await fetch(`${MAKE_WEBHOOK_URL}?${params.toString()}`, {
+        method: 'GET',
+        mode: 'no-cors'
+      }).catch((webhookErr) => {
+        console.warn('Webhook warning:', webhookErr);
+      });
 
       setSuccess(true);
       
@@ -170,6 +197,23 @@ export default function BukuTamu({ onBack }: { onBack: () => void }) {
                 value={formData.kontak}
                 onChange={handleChange}
                 placeholder="081234567890" 
+                className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all placeholder:text-slate-400 placeholder:font-normal"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Email / Gmail (Opsional)</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <Mail size={16} />
+              </div>
+              <input 
+                type="email" 
+                name="gmail"
+                value={formData.gmail}
+                onChange={handleChange}
+                placeholder="nama@gmail.com" 
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all placeholder:text-slate-400 placeholder:font-normal"
               />
             </div>
