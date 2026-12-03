@@ -175,6 +175,20 @@ export default function DisplayTV() {
     };
   }, []);
 
+  const attemptPlayVideo = (videoEl: HTMLVideoElement | null) => {
+    if (!videoEl) return;
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    const playPromise = videoEl.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((err) => {
+        if (err?.name !== 'AbortError') {
+          console.warn('VIDEO PLAY WARNING:', err);
+        }
+      });
+    }
+  };
+
   useEffect(() => {
     if (mediaList.length === 0) return;
 
@@ -184,12 +198,31 @@ export default function DisplayTV() {
       const videoEl = videoRefs.current[currentMedia.id];
       if (videoEl) {
         videoEl.currentTime = 0;
-        videoEl.muted = true;
-        videoEl.play().catch((err) => {
-          console.error('VIDEO PLAY ERROR:', err);
-        });
+        attemptPlayVideo(videoEl);
       }
-      return;
+
+      const resumeInterval = setInterval(() => {
+        const activeVideo = videoRefs.current[currentMedia.id];
+        if (activeVideo && activeVideo.paused && !activeVideo.ended) {
+          attemptPlayVideo(activeVideo);
+        }
+      }, 2000);
+
+      const handleResume = () => {
+        const activeVideo = videoRefs.current[currentMedia.id];
+        if (activeVideo && activeVideo.paused) {
+          attemptPlayVideo(activeVideo);
+        }
+      };
+
+      document.addEventListener('visibilitychange', handleResume);
+      window.addEventListener('focus', handleResume);
+
+      return () => {
+        clearInterval(resumeInterval);
+        document.removeEventListener('visibilitychange', handleResume);
+        window.removeEventListener('focus', handleResume);
+      };
     }
 
     if (mediaList.length <= 1) return;
@@ -437,39 +470,54 @@ export default function DisplayTV() {
 
           <div className="flex-1 relative flex items-center justify-center overflow-hidden bg-black min-h-0">
             {mediaList.length > 0 ? (
-              mediaList.map((media, index) => (
-                <div
-                  key={media.id}
-                  className={`absolute inset-0 bg-black flex items-center justify-center transition-opacity duration-1000 ${
-                    index === currentMediaIndex
-                      ? 'opacity-100 z-10'
-                      : 'opacity-0 z-0 pointer-events-none'
-                  }`}
-                >
-                  {media.media_type === 'video' ? (
-                    <video
-                      ref={(el) => {
-                        videoRefs.current[media.id] = el;
-                      }}
-                      src={media.url}
-                      className="w-full h-full object-fill"
-                      autoPlay={index === currentMediaIndex}
-                      muted
-                      playsInline
-                      preload="auto"
-                      loop={mediaList.length === 1}
-                      onEnded={handleVideoEnded}
-                      onError={(e) => console.error('VIDEO LOAD ERROR:', media.url, e)}
-                    />
-                  ) : (
-                    <img
-                      src={media.url}
-                      alt="Slideshow"
-                      className="w-full h-full object-fill"
-                    />
-                  )}
-                </div>
-              ))
+              mediaList.map((media, index) => {
+                const isActive = index === currentMediaIndex;
+                return (
+                  <div
+                    key={media.id}
+                    className={`absolute inset-0 bg-black flex items-center justify-center transition-opacity duration-1000 ${
+                      isActive
+                        ? 'opacity-100 z-10'
+                        : 'opacity-0 z-0 pointer-events-none'
+                    }`}
+                  >
+                    {media.media_type === 'video' ? (
+                      isActive && (
+                        <video
+                          ref={(el) => {
+                            videoRefs.current[media.id] = el;
+                          }}
+                          src={media.url}
+                          className="w-full h-full object-fill"
+                          autoPlay
+                          muted
+                          playsInline
+                          preload="auto"
+                          loop={mediaList.length === 1}
+                          onCanPlay={(e) => attemptPlayVideo(e.currentTarget)}
+                          onPause={(e) => {
+                            if (!e.currentTarget.ended) {
+                              attemptPlayVideo(e.currentTarget);
+                            }
+                          }}
+                          onEnded={handleVideoEnded}
+                          onError={() => {
+                            if (mediaList.length > 1) {
+                              handleVideoEnded();
+                            }
+                          }}
+                        />
+                      )
+                    ) : (
+                      <img
+                        src={media.url}
+                        alt="Slideshow"
+                        className="w-full h-full object-fill"
+                      />
+                    )}
+                  </div>
+                );
+              })
             ) : (
               <div className="text-slate-500 flex flex-col items-center z-10 text-center px-4">
                 <span className="text-lg lg:text-2xl font-bold uppercase tracking-widest mb-2">
