@@ -10,8 +10,6 @@ export default function DisplaySettingsModal({ isOpen, onClose }: { isOpen: bool
   const [uploading, setUploading] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  
-  // State untuk Running Text
   const [runningText, setRunningText] = useState('');
   const [savingText, setSavingText] = useState(false);
 
