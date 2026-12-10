@@ -360,7 +360,7 @@ export default function AdminDashboard() {
   const maxCount = Math.max(ksCount, pgCount, 1);
 
   return (
-    <div className="h-screen flex flex-col bg-[#ecf0f5] font-sans overflow-hidden relative">
+    <div className="min-h-screen flex flex-col bg-[#f5f7fb] font-sans relative">
       
       {/* OVERLAY SPOTLIGHT: Ditampilkan saat ada data masuk */}
       {showNewDataAlert && (
@@ -410,7 +410,7 @@ export default function AdminDashboard() {
         onLogout={handleLogout} 
       />
 
-      <main className="flex-1 w-full px-6 py-4 flex flex-col gap-3 overflow-hidden max-w-[1600px] mx-auto relative z-10">
+      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5 max-w-[1720px] mx-auto relative z-10">
         
         <StatsCards 
           stats={statsObj} 
@@ -422,7 +422,7 @@ export default function AdminDashboard() {
           isHighlight={showNewDataAlert} // Mengirim state ke komponen Card
         />
 
-        <div className="flex-1 flex gap-3 overflow-hidden">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5 items-stretch">
           <QueueTable 
             queues={queues} 
             loading={false}
@@ -432,10 +432,10 @@ export default function AdminDashboard() {
             onOpenHistory={() => setShowHistoryModal(true)}
           />
           
-          <div className="w-72 bg-white border border-slate-200 rounded-sm shadow-sm flex flex-col shrink-0">
-            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 shrink-0 relative">
+          <aside className="bg-white border border-slate-200/80 rounded-2xl shadow-[0_3px_14px_rgba(15,23,42,0.035)] flex flex-col min-h-[360px] overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 bg-white shrink-0 relative">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-[11px] font-bold text-slate-800 uppercase tracking-widest flex items-center gap-1.5">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Filter size={12} className="text-blue-600"/> Statistik
                 </h3>
                 {isFiltered && (
@@ -500,19 +500,19 @@ export default function AdminDashboard() {
               )}
             </div>
 
-            <div className="flex-1 p-4 flex flex-col justify-end gap-4 min-h-0">
+            <div className="flex-1 p-5 flex flex-col justify-end gap-4 min-h-0">
               <div className="flex flex-col gap-2 h-full justify-end">
-                <div className="flex items-end gap-6 h-40 border-b-2 border-l-2 border-slate-200 pl-4 pb-0 relative">
+                <div className="flex items-end gap-6 h-48 border-b border-l border-slate-200 pl-4 pb-0 relative rounded-bl-lg bg-slate-50/70 px-3">
                   <div className="absolute -left-2 top-0 text-[9px] text-slate-400 font-bold">{maxCount}</div>
                   
                   <div className="flex-1 flex flex-col justify-end items-center group">
                     <span className="text-[10px] font-bold text-slate-600 mb-1">{ksCount}</span>
-                    <div className="w-full bg-[#0073b7] rounded-t-sm transition-all" style={{ height: `${(ksCount/maxCount)*100}%`, minHeight: '4px' }}></div>
+                    <div className="w-full bg-blue-600 rounded-t-lg transition-all" style={{ height: `${(ksCount/maxCount)*100}%`, minHeight: '4px' }}></div>
                   </div>
                   
                   <div className="flex-1 flex flex-col justify-end items-center group">
                     <span className="text-[10px] font-bold text-slate-600 mb-1">{pgCount}</span>
-                    <div className="w-full bg-[#f39c12] rounded-t-sm transition-all" style={{ height: `${(pgCount/maxCount)*100}%`, minHeight: '4px' }}></div>
+                    <div className="w-full bg-amber-500 rounded-t-lg transition-all" style={{ height: `${(pgCount/maxCount)*100}%`, minHeight: '4px' }}></div>
                   </div>
                 </div>
                 <div className="flex justify-between px-2 text-[9px] font-bold text-slate-500 uppercase text-center gap-2 mt-2">
@@ -521,7 +521,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       </main>
       
